@@ -35,13 +35,18 @@ automated-deployment-detection/
 ├── Jenkinsfile
 ├── .gitignore
 ├── README.md
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── scripts/
 │   ├── health_check.py
 │   └── detect_failure.py
-├── logs/
-├── reports/
-└── screenshots/
+└── tests/
+    ├── test_app.py
+    └── test_failure_detector.py
 ```
+
+The `logs/` and `reports/` directories are created at runtime and are not committed.
 
 ## Install Flask locally
 
@@ -146,7 +151,7 @@ A report is created under `reports/` with a name such as `failure-report-2026120
 
 ## Jenkins Setup
 
-1. Install Jenkins and Java on Ubuntu.
+1. Install Jenkins and Java on Ubuntu, and use a Linux agent with Bash and Docker installed.
 2. Grant Jenkins Docker access:
 
 ```bash
@@ -155,7 +160,7 @@ sudo systemctl restart docker
 sudo systemctl restart jenkins
 ```
 
-Log out and back in after group changes. The Jenkins service may require a reboot or service restart to receive the Docker group permission.
+Restart Jenkins after changing group permissions so its agent process picks up the Docker group membership. Docker access grants significant host privileges; only use it for trusted pipeline code.
 
 3. In Jenkins, create a Pipeline job.
 4. Configure the job to use this repository and select `Jenkinsfile` as the Pipeline script.
@@ -174,6 +179,45 @@ Jenkins stages:
 
 The `post` block detects failures, runs the detector, archives `logs/**/*` and `reports/**/*`, and removes the container.
 
+The build and health-check steps explicitly use Bash because they rely on `pipefail` to retain command failures when output is piped through `tee`.
+
+## GitHub Actions
+
+The workflow at `.github/workflows/ci.yml` runs for pushes and pull requests targeting `main`, and can also be started manually. It:
+
+- Runs the unit tests on Python 3.11 and 3.13.
+- Builds the Docker image and starts a container.
+- Calls `/health` using the retrying health-check script.
+- Removes the smoke-test container even if the health check fails.
+
+No repository secrets are required for these checks.
+
+## Troubleshooting
+
+### Jenkins reports `set: Illegal option -o pipefail`
+
+The build and health-check pipeline commands require Bash. The Jenkinsfile specifies Bash for both commands. Confirm the agent has `/usr/bin/env` and Bash available, and that the Jenkinsfile change is on the checked-out branch.
+
+### Docker commands fail in Jenkins with permission denied
+
+Check that Docker is running and that the Jenkins agent user can run `docker ps`. On Linux, add the agent user to the Docker group and restart the agent service. Docker-group membership is effectively root-level access.
+
+### The health check keeps failing
+
+Inspect the deployment logs and container state:
+
+```bash
+docker ps -a
+docker logs automated-deployment-app
+docker inspect --format '{{.State.Health.Status}}' automated-deployment-app
+```
+
+Confirm the container started with port `5000` mapped to the host port, and that the health URL uses the correct host port. To test failure detection intentionally, set `FAIL_HEALTHCHECK=true`; `/health` should return HTTP 500 and the Docker health status should become `unhealthy`.
+
+### The Docker host port is already in use
+
+Change `HOST_PORT` in the Jenkinsfile or select another host port for the local `docker run` command. The container port remains `5000`.
+
 ## Testing
 
 | Test | Command or action | Expected result |
@@ -187,6 +231,7 @@ The `post` block detects failures, runs the detector, archives `logs/**/*` and `
 | Failure detection | `python3 scripts/detect_failure.py logs reports` | Timestamped report created |
 | Jenkins success | Build parameter false | All stages pass and artifacts archive |
 | Jenkins failure | Build parameter true | Health stage fails, post detector runs, container is cleaned |
+| GitHub Actions | Push or open a pull request against `main` | Python tests and Docker health smoke test pass |
 
 For Docker HTTP checks, PowerShell can use:
 
@@ -197,15 +242,10 @@ Invoke-WebRequest -Uri http://localhost:5000/health -UseBasicParsing
 ## Publish to GitHub
 
 ```bash
-git init
-git add .
-git commit -m "Add automated deployment failure detection project"
-git branch -M main
-git remote add origin https://github.com/<your-username>/<repository-name>.git
-git push -u origin main
+git clone https://github.com/shreyanshmaurya7007-oss/automated-deployment-detection.git
 ```
 
-Do not place credentials in `app.py`, `Dockerfile`, or `Jenkinsfile`. Use Jenkins Credentials or environment variables for private tokens and registry passwords.
+Push changes to the existing repository with `git push`. Do not place credentials in `app.py`, `Dockerfile`, or `Jenkinsfile`; use Jenkins Credentials or GitHub Actions secrets only when a deployment requires them.
 
 ## Viva Notes
 

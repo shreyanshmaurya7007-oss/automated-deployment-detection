@@ -3,6 +3,7 @@
 
 import sys
 import time
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
@@ -35,6 +36,11 @@ def check_health(url):
         except TimeoutError:
             print(
                 f"Connection timeout for {url} "
+                f"(attempt {attempt}/{RETRY_COUNT})"
+            )
+        except HTTPException as error:
+            print(
+                f"Connection error for {url}: {error} "
                 f"(attempt {attempt}/{RETRY_COUNT})"
             )
 

@@ -33,10 +33,11 @@ pipeline {
 
         stage('Build Docker image') {
             steps {
-                sh '''
-                    set -o pipefail
+                sh(script: '''#!/usr/bin/env bash
+                    set -euo pipefail
                     docker build -t "${IMAGE_NAME}:latest" . 2>&1 | tee logs/docker-build.log
                 '''
+                )
             }
         }
 
@@ -64,10 +65,11 @@ pipeline {
 
         stage('Perform health checks') {
             steps {
-                sh '''
-                    set -o pipefail
+                sh(script: '''#!/usr/bin/env bash
+                    set -euo pipefail
                     python3 scripts/health_check.py "${HEALTH_URL}" 2>&1 | tee logs/health-check.log
                 '''
+                )
             }
         }
 

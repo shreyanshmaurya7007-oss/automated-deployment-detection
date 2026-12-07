@@ -234,29 +234,29 @@ Do not place credentials in `app.py`, `Dockerfile`, or `Jenkinsfile`. Use Jenkin
 
 ## Viva Questions and Answers
 
-**Q: Why use Docker?**  
+**Q: Why use Docker?**
 A: Docker packages the application and dependencies into a consistent image that behaves similarly on development and deployment systems.
 
-**Q: What does the Jenkins pipeline automate?**  
+**Q: What does the Jenkins pipeline automate?**
 A: It checks out source code, builds an image, deploys a container, checks application health, detects failures, archives evidence, and cleans up.
 
-**Q: Why retry health checks?**  
+**Q: Why retry health checks?**
 A: A container can need a few seconds after startup. Retries reduce false failures caused only by startup delay.
 
-**Q: How is intentional failure created?**  
+**Q: How is intentional failure created?**
 A: The Jenkins `FAIL_HEALTHCHECK` parameter sets an environment variable inside the container. Flask returns HTTP 500 when that variable is enabled.
 
-**Q: How are deployment logs analyzed?**  
+**Q: How are deployment logs analyzed?**
 A: The Python detector searches each `.log` or `.txt` file for Docker, build, deployment, and health-check keywords.
 
-**Q: Why should Jenkins preserve logs?**  
+**Q: Why should Jenkins preserve logs?**
 A: Logs provide evidence for what failed and allow Jenkins to archive reports even after a pipeline failure.
 
-**Q: How does Jenkins stop hiding build failures?**  
+**Q: How does Jenkins stop hiding build failures?**
 A: Docker and health-check commands use real exit statuses, and failure is reported by the pipeline rather than converted to a success result.
 
-**Q: What happens if no logs exist?**  
+**Q: What happens if no logs exist?**
 A: The detector creates a report stating that the log directory or files are missing or empty.
 
-**Q: Where are reports stored?**  
+**Q: Where are reports stored?**
 A: Locally under `reports/` and, for Jenkins runs, as archived build artifacts.

@@ -16,7 +16,7 @@ pipeline {
         CONTAINER_NAME = 'automated-deployment-app'
         APP_PORT = '5000'
         HOST_PORT = '5000'
-        HEALTH_URL = 'http://127.0.0.1:5000/health'
+        HEALTH_URL = 'http://host.docker.internal:5000/health'
     }
 
     stages {

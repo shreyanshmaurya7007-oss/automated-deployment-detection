@@ -18,12 +18,14 @@ class HealthCheckTestCase(unittest.TestCase):
         response.__enter__.return_value = response
         urlopen.side_effect = [
             RemoteDisconnected("server closed the connection"),
+            ConnectionResetError("connection reset during startup"),
             response,
         ]
 
         self.assertTrue(health_check.check_health("http://localhost/health"))
-        self.assertEqual(urlopen.call_count, 2)
-        sleep.assert_called_once_with(health_check.RETRY_DELAY_SECONDS)
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        sleep.assert_called_with(health_check.RETRY_DELAY_SECONDS)
 
 
 if __name__ == "__main__":

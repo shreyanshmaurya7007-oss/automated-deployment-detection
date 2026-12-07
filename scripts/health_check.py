@@ -43,6 +43,11 @@ def check_health(url):
                 f"Connection error for {url}: {error} "
                 f"(attempt {attempt}/{RETRY_COUNT})"
             )
+        except OSError as error:
+            print(
+                f"Connection error for {url}: {error} "
+                f"(attempt {attempt}/{RETRY_COUNT})"
+            )
 
         if attempt < RETRY_COUNT:
             time.sleep(RETRY_DELAY_SECONDS)

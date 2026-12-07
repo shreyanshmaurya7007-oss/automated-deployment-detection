@@ -163,6 +163,7 @@ docker build -t automated-deployment-jenkins-agent:latest -f jenkins-agent/Docke
 .\jenkins-agent\run-agent.cmd
 ```
 
+The agent image includes Docker CLI, Buildx, and Python 3 required by the pipeline.
 The command launcher runs PowerShell with a process-only execution-policy bypass; it does not change your saved PowerShell policy. It prompts for the `docker-agent-rotated-2` secret with hidden input and stores it in a user-restricted file under `%LOCALAPPDATA%`, outside the repository. Enter only the 64-character hexadecimal token, not the full agent command or the `@secret-file` placeholder. It mounts the Docker socket into the agent only, discovers the socket's group ID, and connects to Jenkins over WebSocket. Do not paste the secret into chat or commit it.
 
 Stop the agent and remove its local secret file with:

@@ -154,6 +154,7 @@ A report is created under `reports/` with a name such as `failure-report-2026120
 The repository includes a separate Docker-based inbound agent. Keep it restricted to trusted pipelines because Docker socket access grants host-level control.
 
 1. In Jenkins, create a permanent inbound agent named `docker-agent-rotated`, with one executor, remote root `/home/jenkins/agent`, and label `docker-agent`. Restrict it to jobs matching that label.
+   Use the secret shown for this node; do not reuse a secret from a prior node identity.
 2. Confirm the Jenkins controller is reachable from Docker bridge containers at `http://172.17.0.2:8080/`.
 3. On the Windows Docker host, build and start the agent from the project root:
 

@@ -160,15 +160,15 @@ The repository includes a separate Docker-based inbound agent. Keep it restricte
 
 ```powershell
 docker build -t automated-deployment-jenkins-agent:latest -f jenkins-agent/Dockerfile jenkins-agent
-.\jenkins-agent\run-agent.ps1
+.\jenkins-agent\run-agent.cmd
 ```
 
-The launcher prompts for the `docker-agent` secret with hidden input and stores it in a user-restricted file under `%LOCALAPPDATA%`, outside the repository. It mounts the Docker socket into the agent only, discovers the socket's group ID, and connects to Jenkins over WebSocket. Do not paste the secret into chat or commit it.
+The command launcher runs PowerShell with a process-only execution-policy bypass; it does not change your saved PowerShell policy. It prompts for the `docker-agent-rotated` secret with hidden input and stores it in a user-restricted file under `%LOCALAPPDATA%`, outside the repository. It mounts the Docker socket into the agent only, discovers the socket's group ID, and connects to Jenkins over WebSocket. Do not paste the secret into chat or commit it.
 
 Stop the agent and remove its local secret file with:
 
 ```powershell
-.\jenkins-agent\run-agent.ps1 -Stop
+.\jenkins-agent\run-agent.cmd -Stop
 ```
 
 4. Create a Pipeline job using this repository, branch `main`, and definition `Pipeline script from SCM`; set Script Path to `Jenkinsfile`.

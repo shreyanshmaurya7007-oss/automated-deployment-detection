@@ -58,7 +58,7 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Unable to restrict access to the local secret directory.'
 }
 
-$secureSecret = Read-Host 'Enter the Jenkins secret for docker-agent-rotated (input is hidden)' -AsSecureString
+$secureSecret = Read-Host 'Enter the Jenkins secret for docker-agent-rotated-2 (input is hidden)' -AsSecureString
 if ($secureSecret.Length -eq 0) {
     throw 'The Jenkins agent secret cannot be empty.'
 }
@@ -68,7 +68,7 @@ $secretStarted = $false
 try {
     $plainSecret = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($secretPointer)
     if ($plainSecret -notmatch '^[A-Fa-f0-9]{64}$') {
-        throw 'Enter the 64-character Jenkins secret shown for docker-agent-rotated.'
+        throw 'Enter the 64-character Jenkins secret shown for docker-agent-rotated-2.'
     }
 
     [IO.File]::WriteAllText($secretFile, $plainSecret, [Text.Encoding]::ASCII)
@@ -88,7 +88,7 @@ try {
         '--mount', 'type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock',
         '--mount', "type=bind,source=$secretFile,target=/run/secrets/jenkins-agent-secret,readonly",
         '--env', 'JENKINS_URL=http://172.17.0.2:8080/',
-        '--env', 'JENKINS_AGENT_NAME=docker-agent-rotated',
+        '--env', 'JENKINS_AGENT_NAME=docker-agent-rotated-2',
         '--env', 'JENKINS_AGENT_WORKDIR=/home/jenkins/agent',
         '--env', 'JENKINS_WEB_SOCKET=true',
         $imageName

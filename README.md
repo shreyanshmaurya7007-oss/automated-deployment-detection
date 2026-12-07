@@ -151,19 +151,18 @@ A report is created under `reports/` with a name such as `failure-report-2026120
 
 ## Jenkins Setup
 
-1. Install Jenkins and Java on Ubuntu, and use a Linux agent with Bash and Docker installed.
-2. Grant Jenkins Docker access:
+1. In Jenkins, create a permanent inbound agent named `docker-agent`, with one executor, remote root `/home/jenkins/agent`, and label `docker-agent`. Restrict it to jobs matching that label.
+2. Use the agent's Jenkins page to start the inbound agent from your Linux host. Use the Jenkins-provided agent command there; do not commit or share its secret.
+3. Ensure the Linux agent has Java, Bash, Python 3, Git, and Docker CLI installed, and that its Docker daemon is running. Grant Docker access to the agent user, not the Jenkins controller:
 
 ```bash
-sudo usermod -aG docker jenkins
+sudo usermod -aG docker <agent-user>
 sudo systemctl restart docker
-sudo systemctl restart jenkins
 ```
 
-Restart Jenkins after changing group permissions so its agent process picks up the Docker group membership. Docker access grants significant host privileges; only use it for trusted pipeline code.
+Log out and back in or restart the agent process after changing group permissions. Docker access grants significant host privileges; only run trusted pipeline code on this agent.
 
-3. In Jenkins, create a Pipeline job.
-4. Configure the job to use this repository and select `Jenkinsfile` as the Pipeline script.
+4. Create a Pipeline job using this repository, branch `main`, and definition `Pipeline script from SCM`; set Script Path to `Jenkinsfile`.
 5. Run a normal build with `FAIL_HEALTHCHECK=false`.
 6. Run an intentional failure build with `FAIL_HEALTHCHECK=true`.
 
@@ -180,6 +179,8 @@ Jenkins stages:
 The `post` block detects failures, runs the detector, archives `logs/**/*` and `reports/**/*`, and removes the container.
 
 The build and health-check steps explicitly use Bash because they rely on `pipefail` to retain command failures when output is piped through `tee`.
+
+The pipeline is pinned to the `docker-agent` label so Docker commands run on the dedicated Linux agent rather than the Jenkins controller.
 
 ## GitHub Actions
 

@@ -67,6 +67,10 @@ $secretPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureSe
 $secretStarted = $false
 try {
     $plainSecret = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($secretPointer)
+    if ($plainSecret -notmatch '^[A-Fa-f0-9]{64}$') {
+        throw 'Enter the 64-character Jenkins secret shown for docker-agent-rotated.'
+    }
+
     [IO.File]::WriteAllText($secretFile, $plainSecret, [Text.Encoding]::ASCII)
     $plainSecret = $null
 

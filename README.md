@@ -151,16 +151,24 @@ A report is created under `reports/` with a name such as `failure-report-2026120
 
 ## Jenkins Setup
 
-1. In Jenkins, create a permanent inbound agent named `docker-agent`, with one executor, remote root `/home/jenkins/agent`, and label `docker-agent`. Restrict it to jobs matching that label.
-2. Use the agent's Jenkins page to start the inbound agent from your Linux host. Use the Jenkins-provided agent command there; do not commit or share its secret.
-3. Ensure the Linux agent has Java, Bash, Python 3, Git, and Docker CLI installed, and that its Docker daemon is running. Grant Docker access to the agent user, not the Jenkins controller:
+The repository includes a separate Docker-based inbound agent. Keep it restricted to trusted pipelines because Docker socket access grants host-level control.
 
-```bash
-sudo usermod -aG docker <agent-user>
-sudo systemctl restart docker
+1. In Jenkins, create a permanent inbound agent named `docker-agent`, with one executor, remote root `/home/jenkins/agent`, and label `docker-agent`. Restrict it to jobs matching that label.
+2. Confirm the Jenkins controller is reachable from Docker bridge containers at `http://172.17.0.2:8080/`.
+3. On the Windows Docker host, build and start the agent from the project root:
+
+```powershell
+docker build -t automated-deployment-jenkins-agent:latest -f jenkins-agent/Dockerfile jenkins-agent
+.\jenkins-agent\run-agent.ps1
 ```
 
-Log out and back in or restart the agent process after changing group permissions. Docker access grants significant host privileges; only run trusted pipeline code on this agent.
+The launcher prompts for the `docker-agent` secret with hidden input and stores it in a user-restricted file under `%LOCALAPPDATA%`, outside the repository. It mounts the Docker socket into the agent only, discovers the socket's group ID, and connects to Jenkins over WebSocket. Do not paste the secret into chat or commit it.
+
+Stop the agent and remove its local secret file with:
+
+```powershell
+.\jenkins-agent\run-agent.ps1 -Stop
+```
 
 4. Create a Pipeline job using this repository, branch `main`, and definition `Pipeline script from SCM`; set Script Path to `Jenkinsfile`.
 5. Run a normal build with `FAIL_HEALTHCHECK=false`.
